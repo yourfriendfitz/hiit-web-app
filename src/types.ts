@@ -1,8 +1,9 @@
-export const APP_VERSION = "4.1.2";
+export const APP_VERSION = "4.2.0";
 export const DB_NAME = "hiit-app-db";
 export const WEIGHT_STORE = "Weights";
 export const PROD_HOSTNAME = "yourfriendfitz.github.io";
-export const PROGRAM_START_DATE = new Date("2025-07-28T00:00:00-05:00");
+// The schedule starts on a local Monday, regardless of the device time zone.
+export const PROGRAM_START_DATE = new Date(2025, 6, 28);
 
 export type ExerciseProgramming = {
   name?: string;
