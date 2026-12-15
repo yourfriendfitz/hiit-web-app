@@ -141,7 +141,27 @@ test("loads the current workout on app launch", async ({ page }) => {
     "Cycle Week 2/12 • Day 1",
   );
   await expect(page.locator(".exercise-card button").first()).toBeVisible();
-  await expect(page.locator("#versionIndicator")).toHaveText("v4.1.2");
+  await expect(page.locator("#versionIndicator")).toHaveText("v4.2.0");
+});
+
+test("opens the final cycle and its updated strength workout", async ({
+  page,
+}) => {
+  await page.goto("/#/directory");
+
+  const finalCycle = page.locator('[data-cycle-index="9"]');
+  await expect(finalCycle).toContainText("Cycle 10 of 10");
+  await expect(finalCycle).toContainText("Aug 23, 2027 - Nov 14, 2027");
+  await finalCycle.locator("summary").first().click();
+  await finalCycle.locator('[data-week-index="119"] summary').click();
+  await finalCycle.locator('a[href="#/workout?week=119&day=0"]').click();
+
+  await expect(
+    page.locator('.exercise-card[data-exercise-id="deadlift"]'),
+  ).toBeVisible();
+  await expect(page.locator(".route-header__subtitle")).toHaveText(
+    "Cycle Week 12/12 • Day 1",
+  );
 });
 
 test("adds and removes one recent missed workout from home", async ({
@@ -346,7 +366,7 @@ test("opens the directory and loads a selected workout route", async ({
     page.getByRole("heading", { name: "Program Week 1", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Cycle 1 of 8", exact: true }),
+    page.getByRole("heading", { name: "Cycle 1 of 10", exact: true }),
   ).toBeVisible();
   await expect(page.locator('[data-cycle-index="0"]')).toHaveJSProperty(
     "open",
