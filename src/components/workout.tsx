@@ -168,21 +168,19 @@ function WeightLogger({
       aria-labelledby={`log-weight-${exerciseInstanceId}`}
     >
       <div className="section-heading">
-        <p className="section-heading__eyebrow">Training log</p>
         <h3 id={`log-weight-${exerciseInstanceId}`}>Log weight</h3>
       </div>
-      {latestWeight ? (
-        <div className="weight-logger__latest">
-          <p className="detail-section__label">Last logged weight</p>
-          <LastWeight variant="full" weight={latestWeight} />
-        </div>
-      ) : null}
+      <label className="weight-logger__label" htmlFor={weightInputId}>
+        Weight or notes
+      </label>
       <div className="weight-logger__controls">
         <input
           type="text"
           inputMode="text"
           id={weightInputId}
           placeholder="Enter weight or notes, e.g. 40s; RPE 9*"
+          aria-describedby={saveError ? `error-${weightInputId}` : undefined}
+          aria-invalid={saveError ? true : undefined}
           value={weight}
           onChange={(event) => {
             const nextWeight = event.target.value;
@@ -201,9 +199,19 @@ function WeightLogger({
         </button>
       </div>
       {saveError ? (
-        <p className="weight-logger__error" role="status">
+        <p
+          id={`error-${weightInputId}`}
+          className="weight-logger__error"
+          role="status"
+        >
           {saveError}
         </p>
+      ) : null}
+      {latestWeight ? (
+        <div className="weight-logger__latest">
+          <p className="detail-section__label">Last logged weight</p>
+          <LastWeight variant="full" weight={latestWeight} />
+        </div>
       ) : null}
     </section>
   );
@@ -227,6 +235,11 @@ function ExerciseDetails({
 
   return (
     <div className="exercise-card__details">
+      <WeightLogger
+        exercise={exercise}
+        exerciseInstanceId={exerciseInstanceId}
+        latestWeight={latestWeight}
+      />
       <div className="metric-grid">
         <Metric label="Warmup" value={exercise.warmupSets} />
         <Metric label="Working sets" value={exercise.workingSets} />
@@ -243,6 +256,23 @@ function ExerciseDetails({
           tone="primary"
         />
       </div>
+
+      <section className="set-tracker">
+        <div className="section-heading">
+          <h3>Track sets</h3>
+        </div>
+        <div className="set-tracker__grid">
+          {Array.from({
+            length: Number.isNaN(numberOfSets) ? 0 : numberOfSets,
+          }).map((_, setIndex) => (
+            <label className="set-row" key={setIndex}>
+              <input type="checkbox" />
+              <span>Set {setIndex + 1}</span>
+              <Check size={16} strokeWidth={2.5} aria-hidden="true" />
+            </label>
+          ))}
+        </div>
+      </section>
 
       {exercise.lastSetTech && exercise.lastSetTech !== "N/A" ? (
         <section className="detail-section detail-section--warning">
@@ -282,30 +312,6 @@ function ExerciseDetails({
           </div>
         </details>
       ) : null}
-
-      <section className="set-tracker">
-        <div className="section-heading">
-          <p className="section-heading__eyebrow">Session</p>
-          <h3>Track sets</h3>
-        </div>
-        <div className="set-tracker__grid">
-          {Array.from({
-            length: Number.isNaN(numberOfSets) ? 0 : numberOfSets,
-          }).map((_, setIndex) => (
-            <label className="set-row" key={setIndex}>
-              <input type="checkbox" />
-              <span>Set {setIndex + 1}</span>
-              <Check size={16} strokeWidth={2.5} aria-hidden="true" />
-            </label>
-          ))}
-        </div>
-      </section>
-
-      <WeightLogger
-        exercise={exercise}
-        exerciseInstanceId={exerciseInstanceId}
-        latestWeight={latestWeight}
-      />
     </div>
   );
 }
@@ -337,31 +343,40 @@ function ExerciseCard({
         className="exercise-card__toggle"
         aria-expanded={isOpen}
         aria-controls={`content-${exerciseInstanceId}`}
-        onClick={() => setIsOpen((current) => !current)}
+        onClick={(event) => {
+          event.currentTarget.focus({ preventScroll: true });
+          setIsOpen((current) => !current);
+        }}
       >
-        <span className="exercise-card__number">{index + 1}</span>
+        <span className="exercise-card__number">
+          {String(index + 1).padStart(2, "0")}
+        </span>
         <span className="exercise-card__summary">
           <span className="exercise-card__name">{exerciseName}</span>
           <span className="exercise-card__programming">
-            {exercise.workingSets} working sets
-            <span aria-hidden="true"> / </span>
-            {exercise.repsOrDuration} reps
+            <span>
+              {exercise.workingSets} working sets × {exercise.repsOrDuration}{" "}
+              reps
+            </span>
+            <span aria-hidden="true">·</span>
+            <span className="exercise-card__status">
+              <LastWeight weight={latestWeight} />
+            </span>
           </span>
         </span>
-        <span className="exercise-card__status">
-          <LastWeight weight={latestWeight} />
-          <ChevronDown
-            className="exercise-card__chevron"
-            size={18}
-            strokeWidth={2.25}
-            aria-hidden="true"
-          />
-        </span>
+        <ChevronDown
+          className="exercise-card__chevron"
+          size={18}
+          strokeWidth={2.25}
+          aria-hidden="true"
+        />
       </button>
 
       <div
         id={`content-${exerciseInstanceId}`}
         className={`accordion-content ${isOpen ? "open" : ""}`}
+        inert={!isOpen}
+        aria-hidden={!isOpen}
       >
         <div className="accordion-content__inner">
           <ExerciseDetails

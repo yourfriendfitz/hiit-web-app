@@ -51,4 +51,21 @@ describe("DeferredUpdatePolicy", () => {
     policy.clearInput("weight-row");
     expect(reload).toHaveBeenCalledOnce();
   });
+
+  it("keeps an update deferred until every dirty input is cleared", () => {
+    const { applyUpdate, policy } = createPolicy();
+
+    policy.setInputDirty("today-deadlift", true);
+    policy.setInputDirty("missed-deadlift", true);
+    policy.markUpdateWaiting();
+    expect(applyUpdate).not.toHaveBeenCalled();
+
+    policy.clearInput("today-deadlift");
+    expect(policy.hasUnsavedInput()).toBe(true);
+    expect(applyUpdate).not.toHaveBeenCalled();
+
+    policy.clearInput("missed-deadlift");
+    expect(policy.hasUnsavedInput()).toBe(false);
+    expect(applyUpdate).toHaveBeenCalledOnce();
+  });
 });

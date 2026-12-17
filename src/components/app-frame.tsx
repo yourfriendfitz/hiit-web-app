@@ -11,6 +11,7 @@ import { APP_VERSION, type Route } from "../types";
 
 type AppFrameProps = {
   children: ReactNode;
+  compactHomeHeader?: boolean;
   route: Route;
   subtitle?: string;
   title: string;
@@ -45,9 +46,18 @@ const navigationItems: NavigationItem[] = [
 ];
 
 function RouteHeader({
+  compactHomeHeader,
   subtitle,
   title,
-}: Pick<AppFrameProps, "subtitle" | "title">) {
+}: Pick<AppFrameProps, "compactHomeHeader" | "subtitle" | "title">) {
+  if (compactHomeHeader) {
+    return (
+      <header className="route-header route-header--compact">
+        <p>Training log</p>
+      </header>
+    );
+  }
+
   return (
     <header className="route-header">
       <div className="route-header__mark" aria-hidden="true">
@@ -90,11 +100,21 @@ function BottomNavigation({ route }: Pick<AppFrameProps, "route">) {
   );
 }
 
-export function AppFrame({ children, route, subtitle, title }: AppFrameProps) {
+export function AppFrame({
+  children,
+  compactHomeHeader,
+  route,
+  subtitle,
+  title,
+}: AppFrameProps) {
   return (
     <div className="app-shell">
       <div className="app-shell__content">
-        <RouteHeader title={title} subtitle={subtitle} />
+        <RouteHeader
+          compactHomeHeader={compactHomeHeader}
+          title={title}
+          subtitle={subtitle}
+        />
         <main id="appContent" className="app-content">
           {children}
         </main>

@@ -184,7 +184,12 @@ function App() {
   }
 
   return (
-    <AppFrame route={route} title={title} subtitle={subtitle}>
+    <AppFrame
+      route={route}
+      title={title}
+      subtitle={subtitle}
+      compactHomeHeader={route.name === "home" && Boolean(today?.workout)}
+    >
       {content}
     </AppFrame>
   );

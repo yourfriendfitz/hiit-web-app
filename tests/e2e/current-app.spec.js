@@ -2,9 +2,9 @@ import { expect, test } from "@playwright/test";
 
 const TEST_NOW = "2025-08-04T12:00:00-05:00";
 
-async function freezeDate(page) {
-  await page.addInitScript((nowIso) => {
-    const fixedTimestamp = new Date(nowIso).getTime();
+async function freezeDate(page, nowIso = TEST_NOW) {
+  await page.addInitScript((fixedNowIso) => {
+    const fixedTimestamp = new Date(fixedNowIso).getTime();
     const RealDate = Date;
 
     function MockDate(...args) {
@@ -22,7 +22,7 @@ async function freezeDate(page) {
     MockDate.UTC = RealDate.UTC;
     MockDate.prototype = RealDate.prototype;
     window.Date = MockDate;
-  }, TEST_NOW);
+  }, nowIso);
 }
 
 async function seedWeightRecords(page, records) {
@@ -137,11 +137,12 @@ test("loads the current workout on app launch", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Upper (Strength Focus)", level: 1 }),
   ).toBeVisible();
-  await expect(page.locator(".route-header__subtitle")).toHaveText(
-    "Cycle Week 2/12 • Day 1",
-  );
+  await expect(
+    page.locator('[data-workout-instance="today"] .workout-section__meta'),
+  ).toHaveText("Cycle Week 2/12 • Day 1");
+  await expect(page.getByText("Training log", { exact: true })).toBeVisible();
   await expect(page.locator(".exercise-card button").first()).toBeVisible();
-  await expect(page.locator("#versionIndicator")).toHaveText("v4.2.0");
+  await expect(page.locator("#versionIndicator")).toHaveText("v4.3.0");
 });
 
 test("opens the final cycle and its updated strength workout", async ({
@@ -307,6 +308,166 @@ test("collapses expanded exercise details as one grid transition", async ({
   });
 
   await expect(accordion).toHaveCSS("grid-template-rows", "0px");
+});
+
+test("preserves separate drafts and set checks for repeated exercise instances", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Add missed workout" }).click();
+  await page.locator(".quick-add__option").nth(1).click();
+
+  const today = page.locator('[data-workout-instance="today"]');
+  const missed = page.locator('[data-workout-instance^="missed-"]').first();
+  const sharedExerciseId = await page.evaluate(() => {
+    const todayIds = [
+      ...document.querySelectorAll(
+        '[data-workout-instance="today"] .exercise-card',
+      ),
+    ].map((card) => card.getAttribute("data-exercise-id"));
+    const missedIds = [
+      ...document.querySelectorAll(
+        '[data-workout-instance^="missed-"] .exercise-card',
+      ),
+    ].map((card) => card.getAttribute("data-exercise-id"));
+    return todayIds.find((id) => missedIds.includes(id));
+  });
+  expect(sharedExerciseId).toBeTruthy();
+  const todayCard = today
+    .locator(`.exercise-card[data-exercise-id="${sharedExerciseId}"]`)
+    .first();
+  const missedCard = missed
+    .locator(`.exercise-card[data-exercise-id="${sharedExerciseId}"]`)
+    .first();
+
+  for (const [card, draft] of [
+    [todayCard, "Today 205; RPE 8*"],
+    [missedCard, "Missed 185; tempo"],
+  ]) {
+    const toggle = card.locator(".exercise-card__toggle");
+    await toggle.click();
+    const input = card.getByLabel("Weight or notes");
+    await input.fill(draft);
+    const firstSet = card.getByRole("checkbox").first();
+    await firstSet.check();
+    await toggle.click();
+    await expect(card.locator('input[id^="weight-"]')).toHaveAttribute(
+      "value",
+      draft,
+    );
+    await expect(card.locator('input[type="checkbox"]').first()).toBeChecked();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  }
+
+  await todayCard.locator(".exercise-card__toggle").click();
+  await expect(todayCard.getByLabel("Weight or notes")).toHaveValue(
+    "Today 205; RPE 8*",
+  );
+  await todayCard.getByRole("button", { name: "Save" }).click();
+  await expect(
+    todayCard.locator(".exercise-card__status .weight-badge"),
+  ).toContainText("Today 205; RPE 8*");
+  await expect(
+    missedCard.locator(".exercise-card__status .weight-badge"),
+  ).toContainText("Today 205; RPE 8*");
+  await expect(missedCard.locator('input[id^="weight-"]')).toHaveValue(
+    "Missed 185; tempo",
+  );
+  await expect(
+    missedCard.locator('input[type="checkbox"]').first(),
+  ).toBeChecked();
+});
+
+test("fits the fixed Pull sample and logger action above navigation", async ({
+  page,
+}) => {
+  await freezeDate(page, "2026-12-16T12:00:00-06:00");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+
+  const cards = page.locator('[data-workout-instance="today"] .exercise-card');
+  await expect(cards).toHaveCount(7);
+  const navigation = page.getByTestId("bottom-navigation");
+  const firstCard = cards.first();
+  const rowSeven = cards.nth(6);
+  const initial = await page.evaluate(() => ({
+    scrollY: window.scrollY,
+    navTop: document
+      .querySelector('[data-testid="bottom-navigation"]')
+      .getBoundingClientRect().top,
+    rowSevenBottom: document
+      .querySelectorAll('[data-workout-instance="today"] .exercise-card')[6]
+      .getBoundingClientRect().bottom,
+  }));
+  expect(initial.scrollY).toBe(0);
+  expect(initial.rowSevenBottom).toBeLessThan(initial.navTop);
+  await expect(rowSeven.locator(".exercise-card__name")).toBeVisible();
+
+  const toggle = firstCard.locator(".exercise-card__toggle");
+  await toggle.click();
+  const input = firstCard.getByLabel("Weight or notes");
+  const save = firstCard.getByRole("button", { name: "Save" });
+  const boxes = await page.evaluate(() => {
+    const navTop = document
+      .querySelector('[data-testid="bottom-navigation"]')
+      .getBoundingClientRect().top;
+    const inputBox = document
+      .querySelector('input[id^="weight-"]')
+      .getBoundingClientRect();
+    const saveBox = document
+      .querySelector(".weight-logger__controls button")
+      .getBoundingClientRect();
+    return {
+      navTop,
+      inputBottom: inputBox.bottom,
+      saveBottom: saveBox.bottom,
+      scrollY: window.scrollY,
+    };
+  });
+  await expect(input).toBeVisible();
+  await expect(save).toBeVisible();
+  await expect(toggle).toBeFocused();
+  expect(boxes.scrollY).toBe(0);
+  expect(boxes.inputBottom).toBeLessThan(boxes.navTop);
+  expect(boxes.saveBottom).toBeLessThan(boxes.navTop);
+  const readingOrder = await firstCard.evaluate((card) => {
+    const logger = card.querySelector(".weight-logger");
+    const metrics = card.querySelector(".metric-grid");
+    return Boolean(
+      logger &&
+      metrics &&
+      logger.compareDocumentPosition(metrics) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  });
+  expect(readingOrder).toBe(true);
+  await expect(navigation).toBeVisible();
+});
+
+test("keeps collapsed controls out of tab order and focus on the toggle after opening", async ({
+  page,
+}) => {
+  await page.goto("/#/workout?week=0&day=0");
+  const card = page.locator(".exercise-card").first();
+  const toggle = card.locator(".exercise-card__toggle");
+  const panel = card.locator(".accordion-content");
+
+  await expect(
+    page.getByRole("textbox", { name: "Weight or notes" }),
+  ).toHaveCount(0);
+  await expect(panel).toHaveAttribute("aria-hidden", "true");
+  await expect(panel).toHaveAttribute("inert", "");
+  await toggle.focus();
+  await page.keyboard.press("Tab");
+  await expect(page.locator(":focus")).not.toHaveAttribute("id", /^weight-/);
+
+  await toggle.click();
+  await expect(toggle).toBeFocused();
+  await expect(
+    page.getByRole("textbox", { name: "Weight or notes" }),
+  ).toBeVisible();
+  await expect(card.getByLabel("Weight or notes")).toBeVisible();
+  await expect(card.getByRole("button", { name: "Save" })).toBeVisible();
 });
 
 test("uses bottom navigation for directory, history, and home", async ({
