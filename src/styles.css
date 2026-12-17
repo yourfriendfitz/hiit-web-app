@@ -43,6 +43,9 @@
 
 html {
   min-width: 320px;
+  scroll-padding-bottom: calc(
+    var(--bottom-nav-height) + var(--safe-bottom) + 16px
+  );
   background: var(--app-background);
   color-scheme: dark;
 }
@@ -112,6 +115,18 @@ button:disabled {
   border-bottom: 1px solid var(--app-border);
 }
 
+.route-header--compact {
+  padding-bottom: 10px;
+}
+
+.route-header--compact p {
+  margin: 0;
+  color: var(--app-text-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
 .route-header__mark {
   display: grid;
   width: 40px;
@@ -141,14 +156,12 @@ button:disabled {
 
 .route-header h1 {
   margin: 2px 0 0;
-  overflow: hidden;
+  overflow-wrap: anywhere;
   color: var(--app-text);
   font-size: 1.18rem;
   font-weight: 720;
   letter-spacing: 0;
   line-height: 1.25;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .route-header__subtitle {
@@ -233,15 +246,27 @@ button:disabled {
   gap: 12px;
 }
 
+.workout-section__header > div {
+  min-width: 0;
+}
+
+.workout-section__header h1,
 .workout-section__header h2 {
   margin: 3px 0 0;
+  overflow-wrap: anywhere;
   color: var(--app-text);
   font-size: 1rem;
   line-height: 1.25;
 }
 
+.workout-section__header h1 {
+  font-size: 1.25rem;
+  font-weight: 750;
+}
+
 .workout-section__meta {
   margin: 3px 0 0;
+  overflow-wrap: anywhere;
   color: var(--app-text-muted);
   font-size: 0.75rem;
   line-height: 1.3;
@@ -322,6 +347,10 @@ button:disabled {
   gap: 10px;
 }
 
+.workout-list {
+  gap: 8px;
+}
+
 .exercise-card,
 .accordion-item {
   overflow: hidden;
@@ -333,21 +362,25 @@ button:disabled {
 .exercise-card__toggle {
   display: grid;
   width: 100%;
-  min-height: 72px;
+  min-height: 68px;
   align-items: center;
   gap: 7px;
   border: 0;
   background: transparent;
   color: var(--app-text);
-  grid-template-columns: 28px minmax(0, 1fr) auto;
-  padding: 12px;
+  grid-template-columns: 24px minmax(0, 1fr) 18px;
+  padding: 10px;
   text-align: left;
+}
+
+.exercise-card__toggle:focus-visible {
+  outline-offset: -3px;
 }
 
 .exercise-card__number {
   display: grid;
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   place-items: center;
   border: 1px solid rgb(69 212 131 / 25%);
   border-radius: 6px;
@@ -372,16 +405,21 @@ button:disabled {
 }
 
 .exercise-card__programming {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 5px;
+  overflow-wrap: anywhere;
   color: var(--app-text-muted);
   font-size: 0.74rem;
   line-height: 1.3;
 }
 
 .exercise-card__status {
-  display: grid;
+  display: inline-flex;
   min-width: 0;
-  justify-items: end;
-  gap: 7px;
+  max-width: 100%;
 }
 
 .exercise-card__chevron {
@@ -570,8 +608,14 @@ button:disabled {
 }
 
 .weight-logger {
-  border-top: 1px solid var(--app-border);
-  padding-top: 14px;
+  border-bottom: 1px solid var(--app-border);
+  padding-bottom: 16px;
+}
+
+.weight-logger__label {
+  color: var(--app-text-muted);
+  font-size: 0.78rem;
+  line-height: 1.3;
 }
 
 .weight-logger__latest {
@@ -670,6 +714,7 @@ input::placeholder {
   max-width: 100%;
   align-items: flex-start;
   line-height: 1.45;
+  font-size: 0.78rem;
 }
 
 .weight-badge.empty {
@@ -1191,5 +1236,14 @@ input::placeholder {
 
   .set-tracker__grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exercise-card .accordion-content,
+  .exercise-card__chevron,
+  .quick-add__chevron,
+  .weight-logger input {
+    transition: none;
   }
 }

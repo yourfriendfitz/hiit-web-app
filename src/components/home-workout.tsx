@@ -18,6 +18,7 @@ function formatWorkoutDate(date: Date) {
 
 function WorkoutSection({
   exerciseMap,
+  headingLevel = 2,
   instanceId,
   label,
   meta,
@@ -25,12 +26,15 @@ function WorkoutSection({
   workout,
 }: {
   exerciseMap: Record<string, ExerciseMetadata>;
+  headingLevel?: 1 | 2;
   instanceId: string;
   label: string;
   meta: string;
   onRemove?: () => void;
   workout: Workout;
 }) {
+  const Heading = headingLevel === 1 ? "h1" : "h2";
+
   return (
     <section
       className="workout-section"
@@ -40,7 +44,7 @@ function WorkoutSection({
       <header className="workout-section__header">
         <div>
           <p className="section-heading__eyebrow">{label}</p>
-          <h2>{workout.name}</h2>
+          <Heading>{workout.name}</Heading>
           <p className="workout-section__meta">{meta}</p>
         </div>
         {onRemove ? (
@@ -88,6 +92,7 @@ export function HomeWorkout({
     <div className="home-workout">
       <WorkoutSection
         exerciseMap={exerciseMap}
+        headingLevel={1}
         instanceId="today"
         label="Today"
         meta={formatWorkoutScheduleLabel(
